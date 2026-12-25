@@ -17,7 +17,7 @@ class DashboardTests(unittest.TestCase):
         self.project = Project()
         self.addCleanup(self.project.close)
         self.root = self.project.root
-        self.dashboard = Dashboard(self.root, {"docker": self.project.fake}, codex_status=lambda: AVAILABLE)
+        self.dashboard = Dashboard(self.root, {"volume": self.project.fake}, codex_status=lambda: AVAILABLE)
         self.server = make_server(self.root, 0, self.dashboard)
         thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         thread.start()
@@ -106,7 +106,7 @@ class DashboardTests(unittest.TestCase):
 
     def test_create_module_through_http(self):
         operation, overview = self.act({"action": "create-module", "module": "payments", "description": "Payment module",
-                                        "image": "module-runner-python:3.14", "readableModules": ["identity"], "exposeToAll": True})
+                                        "readableModules": ["identity"], "exposeToAll": True})
         self.assertEqual(operation["state"], "completed", operation)
         self.assertIn("payments", [m["name"] for m in overview["modules"]])
         self.assertEqual((self.root / "payments/interface.inquiry.md").read_bytes(),
@@ -114,13 +114,13 @@ class DashboardTests(unittest.TestCase):
 
     def test_logs_api_pages_filters_and_downloads(self):
         store = self.project.service.store
-        store.put({"id": "logtest", "module": "orders", "backend": "docker", "state": "running",
+        store.put({"id": "logtest", "module": "orders", "backend": "volume", "state": "running",
                    "command": ["python"], "createdAt": 1})
         folder = self.project.repo.state / "jobs" / "logtest"
         folder.mkdir(parents=True)
         raw = b"FIRST\n" + b"x" * 130_000 + b"\nLAST\n"
         (folder / "agent.log").write_bytes(raw)
-        listed = self.get("/api/logs?module=orders&backend=docker&state=running&q=logtest")
+        listed = self.get("/api/logs?module=orders&backend=volume&state=running&q=logtest")
         self.assertEqual([job["id"] for job in listed["jobs"]], ["logtest"])
         self.assertEqual(self.get("/api/log?id=logtest&source=agent.log")["nextOffset"], 64000)
         tail = self.get("/api/log?id=logtest&source=agent.log&tail=1")
@@ -137,7 +137,7 @@ class DashboardTests(unittest.TestCase):
         with self.assertRaises(Exception):
             self.project.run("import sys; print('partial agent output', flush=True); sys.exit(3)")
         job = self.project.service.status()[0]
-        fresh = Dashboard(self.root, {"docker": self.project.fake})
+        fresh = Dashboard(self.root, {"volume": self.project.fake})
         runner = fresh.logs.page(job["id"], "runner.log")
         self.assertEqual([e["state"] for e in runner["events"]], ["preparing", "running", "failed"])
         self.assertIn("code 3", runner["content"])

@@ -99,7 +99,7 @@ class DriftTests(PublicationCase):
         self.project.write_config(config)
 
     def test_changed_execution_config_needs_a_rerun(self):
-        for edit in (lambda m: m["orders"].update(image="python:3.13-alpine"),
+        for edit in (lambda m: m["orders"].update(checks=[["python", "-V"]]),
                      lambda m: m["orders"]["checks"].append(["python", "-c", "pass"]),
                      lambda m: m["orders"]["readableModules"].remove("identity")):
             with self.subTest():

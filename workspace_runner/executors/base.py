@@ -7,15 +7,15 @@ from typing import ClassVar, Protocol
 
 from ..files import File
 
-ENFORCED = "enforced"      # the sandbox itself prevents reading anything outside the task view
 WRITE_ONLY = "write-only"  # writes are confined; read restrictions rely on the agent tool itself
+
+ACCOUNT = "account"        # a restricted Windows account on its own drive; unlocked drives stay readable
 
 
 @dataclass(frozen=True)
 class Context:
     resource: str  # unique name for the resources of this execution
     module: str
-    image: str
     folder: Path   # host folder holding the job's logs and evidence
     log: Path
 
@@ -30,7 +30,7 @@ class Executor(Protocol):
     def __init__(self, context: Context, prompt: str = "", model: str = "") -> None: ...
 
     def preflight(self) -> str:
-        """Check availability; return the immutable identity of the environment (image ID)."""
+        """Check availability; return a description of where the task will run."""
 
     def prepare(self, workspace: dict[str, File], guides: dict[str, File]) -> None:
         """Seed the module copy (writable) and the public guides (read-only)."""

@@ -52,7 +52,7 @@ class TaskLogs:
             return values
         # Jobs from before the event log only have their final snapshot; do not invent a timeline.
         event = {"seq": 0, "timestamp": job.get("updatedAt", job.get("createdAt", 0)), "state": job["state"],
-                 "module": job["module"], "backend": job.get("backend", "docker"), "legacy": True}
+                 "module": job["module"], "backend": job.get("backend", "unknown"), "legacy": True}
         if job.get("error"):
             event["error"] = job["error"]
         return [event]
@@ -133,17 +133,17 @@ class TaskLogs:
         for item in sources:
             if item["name"] == source:
                 item["bytes"] = total
-        summary = {key: job.get(key, "docker" if key == "backend" else "") for key in ("id", "module", "state", "backend")}
+        summary = {key: job.get(key, "unknown" if key == "backend" else "") for key in ("id", "module", "state", "backend")}
         return {"job": summary, "sources": sources, "source": source, "content": content, "offset": start,
                 "nextOffset": next_offset, "totalBytes": total, "hasMore": next_offset < total,
                 "truncated": start > 0 or next_offset < total, "events": self.events(job),
-                "format": "jsonl" if source == "agent.log" and job.get("backend") == "codex-local" else "text"}
+                "format": "jsonl" if source == "agent.log" and job.get("backend") in {"codex-local", "claude-volume"} else "text"}
 
     def listing(self, module: str = "", backend: str = "", state: str = "", query: str = "") -> dict:
         everything = self.store.all()
         jobs = []
         for job in everything:
-            if (module and job["module"] != module) or (backend and job.get("backend", "docker") != backend) \
+            if (module and job["module"] != module) or (backend and job.get("backend", "unknown") != backend) \
                     or (state and job["state"] != state):
                 continue
             searchable = " ".join([job["id"], job["module"], job.get("prompt", ""), job.get("description", ""),

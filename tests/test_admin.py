@@ -156,7 +156,7 @@ class CreateModuleTests(AdminCase):
 
     def test_invalid_or_duplicate_creation_changes_nothing(self):
         before = self.repo.head()
-        cases = [("orders", {}), ("Orders", {}), ("../escape", {}), ("a" * 65, {}), ("newModule", {"image": ""}),
+        cases = [("orders", {}), ("Orders", {}), ("../escape", {}), ("a" * 65, {}),
                  ("newModule", {"readable_modules": ["missing"]}), ("newModule", {"readable_modules": ["orders", "orders"]}),
                  ("newModule", {"description": "x" * 501}), ("newModule", {"expose_to_all": "yes"})]
         for module, options in cases:

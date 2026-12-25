@@ -17,8 +17,10 @@ from typing import ClassVar
 from .. import proc
 from ..errors import RunnerError
 from ..files import File, check_files, read_directory, write_directory
+from ..skills import inquiry_files
 from .base import WRITE_ONLY, Context
 
+SKILL_DIR = ".skills/inquiry"  # beside the module; the leading dot cannot clash with a module name
 SCRIPT_SHIMS = {".cmd", ".bat", ".ps1"}  # never run through a shell: the prompt is untrusted text
 
 
@@ -79,6 +81,7 @@ def build_command(executable: list[str], workspace: Path, response: Path, model:
 
 
 def instructions(module: str, workspace: Path) -> str:
+    skill = workspace.parent / SKILL_DIR / "SKILL.md"
     return (
         f"You own module {module}. Work only in the current module directory. "
         f"Your absolute module directory is {workspace}. Use it explicitly for shell commands "
@@ -86,7 +89,9 @@ def instructions(module: str, workspace: Path) -> str:
         "The parent directory contains public interface documents of allowed modules. "
         "Read those documents when needed; do not modify them or browse unrelated host files. "
         "Preserve the public interface contract; edit interface.inquiry.md for interface changes. "
-        "Record dependency intent in dependencies.inquiry.md. Do not run Git publication commands. "
+        "Record dependency intent in dependencies.inquiry.md. "
+        f"Before writing or changing any .inquiry.md file, read the Inquiry skill at {skill} and follow it; "
+        "mark a question 通过 only after actually running its check. Do not run Git publication commands. "
         "The runner will collect your module files and handle validation and publication.\n\n"
     )
 
@@ -107,7 +112,7 @@ class CodexExecutor:
 
     def preflight(self) -> str:
         find_codex()
-        return self.context.image  # recorded for the publication checks, which run in Docker
+        return "local copy"
 
     def prepare(self, workspace: dict[str, File], guides: dict[str, File]) -> None:
         check_files(workspace)
@@ -118,6 +123,9 @@ class CodexExecutor:
         self.workspace.mkdir(parents=True)
         write_directory(self.project, guides)
         write_directory(self.workspace, workspace)
+        skill = self.project / SKILL_DIR
+        skill.mkdir(parents=True)
+        write_directory(skill, inquiry_files())
         self.guides = guides
         self.modes = {name: file.mode for name, file in workspace.items()}
 

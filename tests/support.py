@@ -1,4 +1,4 @@
-"""Shared test fixtures: temporary managed projects and a local fake of the Docker executor."""
+"""Shared test fixtures: temporary managed projects and a local fake of the agent-drive executor."""
 from __future__ import annotations
 
 import json
@@ -9,21 +9,21 @@ from pathlib import Path
 
 from workspace_runner import proc
 from workspace_runner.errors import RunnerError
-from workspace_runner.executors import ENFORCED, Context
+from workspace_runner.executors import ACCOUNT, Context
 from workspace_runner.files import read_directory, write_directory
 from workspace_runner.service import Service, init_project
 
 
 def fake_executor(on_execute=None):
-    """A class with the Docker executor's interface that runs commands as local processes.
+    """A class with the agent-drive executor's interface that runs commands as local processes.
 
-    It provides no isolation; isolation itself is tested against real Docker (test_docker_e2e).
-    It registers as "docker", so service, publication and check logic run unchanged.
+    It provides no isolation; isolation itself is tested on real drives (test_volume_e2e).
+    It registers as "volume", so service, publication and check logic run unchanged.
     on_execute(context, argv) runs before each command, to simulate concurrent changes.
     """
     class FakeExecutor:
-        name = "docker"
-        isolation = ENFORCED
+        name = "volume"
+        isolation = ACCOUNT
         takes_prompt = False
         default_command: list = []
         tracks_resources = True
@@ -38,7 +38,7 @@ def fake_executor(on_execute=None):
             FakeExecutor.contexts.append(context)
 
         def preflight(self):
-            return "sha256:fake-" + self.context.image
+            return "fake drive"
 
         def prepare(self, workspace, guides):
             self.workspace.mkdir(parents=True)
@@ -77,7 +77,7 @@ class Project:
         self.root = Path(self._tmp.name) / "project"
         init_project(self.root, list(modules))
         self.fake = fake_executor(on_execute)
-        self.service = Service(self.root, {"docker": self.fake})
+        self.service = Service(self.root, {"volume": self.fake})
         self.repo = self.service.repo
 
     def close(self):

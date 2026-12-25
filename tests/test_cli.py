@@ -11,7 +11,6 @@ from workspace_runner import cli
 from workspace_runner.errors import RunnerError
 from workspace_runner.gitrepo import Repository
 from workspace_runner.service import init_project
-from workspace_runner.templates import DEFAULT_IMAGE
 
 
 class InitTests(unittest.TestCase):
@@ -56,7 +55,7 @@ class CliTests(unittest.TestCase):
     def cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = cli.main(list(argv), executors={"docker": fake_executor()})
+            code = cli.main(list(argv), executors={"volume": fake_executor()})
         return code, json.loads(out.getvalue() or err.getvalue())
 
     def test_init_run_publish_status(self):
@@ -98,19 +97,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.cli("cancel", self.project, job["id"])[1]["state"], "cancelled")
         self.assertEqual(self.cli("recover", self.project, job["id"])[1]["state"], "cancelled")
 
-    def test_doctor_reports_git_the_check_engine_and_images(self):
+    def test_doctor_reports_git_and_the_agent_drives(self):
         checker = fake_executor()
-        checker.doctor = staticmethod(lambda images: {"containerOS": "linux", "images": images})
-        init_project(self.project, ["orders"])
-        init_project(self.tmp / "custom", ["orders"], image="custom:1")
-        for argv, images in ((["doctor"], [DEFAULT_IMAGE]), (["doctor", self.project], [DEFAULT_IMAGE]),
-                             (["doctor", self.tmp / "custom"], ["custom:1"])):
-            out = io.StringIO()
-            with self.subTest(argv=argv), contextlib.redirect_stdout(out):
-                self.assertEqual(cli.main(argv, executors={"docker": checker}), 0)
-                result = json.loads(out.getvalue())
-                self.assertTrue(result["git"].startswith("git version"))
-                self.assertEqual((result["containerOS"], result["images"]), ("linux", images))
+        checker.doctor = staticmethod(lambda: {"workspaces": ["P"]})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(["doctor"], executors={"volume": checker}), 0)
+        result = json.loads(out.getvalue())
+        self.assertTrue(result["git"].startswith("git version"))
+        self.assertEqual(result["workspaces"], ["P"])
 
     def test_ui_starts_the_dashboard(self):
         with patch("workspace_runner.web.serve") as serve:

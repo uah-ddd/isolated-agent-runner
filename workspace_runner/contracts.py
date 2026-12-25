@@ -9,7 +9,6 @@ from .files import File, check_paths, digest, safe_path
 
 NAME = re.compile(r"[a-z][a-zA-Z0-9]*")
 NEW_MODULE_NAME = re.compile(r"[a-z][a-zA-Z0-9]{0,63}")
-IMAGE = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_./:@-]*")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 CONTRACT_BLOCK = re.compile(r"```runner-interface\s*\n(.*?)\n```", re.DOTALL)
 GUIDE = "interface.inquiry.md"
@@ -42,10 +41,9 @@ def project_entries(module: str, internal: dict[str, File]) -> dict[str, File]:
 def _check_module_spec(name, spec):
     if not NAME.fullmatch(name):
         raise ValueError(f"Invalid module name: {name}")
+    # "image" is ignored: projects created by earlier versions still have it.
     if not isinstance(spec, dict) or set(spec) - {"image", "checks", "readableModules"}:
         raise ValueError(f"Unknown module settings: {name}")
-    if not isinstance(spec.get("image"), str) or not IMAGE.fullmatch(spec["image"]):
-        raise ValueError(f"Invalid container image: {name}")
     checks = spec.get("checks", [])
     if not checks or not all(isinstance(c, list) and c and all(isinstance(s, str) and s for s in c) for c in checks):
         raise ValueError(f"At least one check command is required for {name}")

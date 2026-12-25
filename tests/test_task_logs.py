@@ -74,7 +74,7 @@ class TaskLogTests(unittest.TestCase):
 
     def test_filters_and_default_source(self):
         (self.folder/'agent.log').write_text('output')
-        self.store.put({'id':'second','module':'identity','backend':'docker','state':'ready','command':['python']})
+        self.store.put({'id':'second','module':'identity','backend':'volume','state':'ready','command':['python']})
         for kwargs in ({'module':'orders'},{'backend':'codex-local'},{'state':'preparing'},{'query':'CATALOG'}):
             self.assertEqual([j['id'] for j in self.logs.listing(**kwargs)['jobs']],['first'])
         self.assertEqual(self.logs.page('first')['source'],'agent.log')

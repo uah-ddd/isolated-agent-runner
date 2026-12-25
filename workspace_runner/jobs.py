@@ -23,9 +23,9 @@ TRANSITIONS = {
 
 
 def new_job(*, module: str, base: str, branch: str, backend: str, isolation: str,
-            command: list[str], image: str, timeout: float | None = None, **extra) -> dict:
+            command: list[str], timeout: float | None = None, **extra) -> dict:
     job = {"id": uuid.uuid4().hex, "module": module, "state": "preparing", "baseCommit": base,
-           "branch": branch, "createdAt": time.time(), "command": list(command), "image": image,
+           "branch": branch, "createdAt": time.time(), "command": list(command),
            "backend": backend, "isolation": isolation, "resources": [], "inputReceipts": []}
     if timeout is not None:
         job["timeout"] = timeout

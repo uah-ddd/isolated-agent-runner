@@ -7,7 +7,7 @@ from workspace_runner.errors import RunnerError
 from workspace_runner.files import File, digest
 from workspace_runner.templates import module_spec, starter_files
 
-SPEC = {"image": "python:3.12-alpine", "checks": [["true"]]}
+SPEC = {"checks": [["true"]]}
 
 
 def raw_config(modules):
@@ -33,7 +33,6 @@ class ConfigTests(unittest.TestCase):
             "no modules": raw_config({}),
             "name": raw_config({"Orders": SPEC}),
             "unknown key": raw_config({"a": {**SPEC, "network": True}}),
-            "image": raw_config({"a": {**SPEC, "image": "--privileged"}}),
             "no checks": raw_config({"a": {**SPEC, "checks": []}}),
             "empty check": raw_config({"a": {**SPEC, "checks": [[]]}}),
             "self read": raw_config({"a": {**SPEC, "readableModules": ["a"]}}),
@@ -94,9 +93,9 @@ class InterfaceTests(unittest.TestCase):
 class ProjectViewTests(unittest.TestCase):
     def setUp(self):
         self.config = {"formatVersion": 1, "modules": {
-            "orders": module_spec("orders", "img", ["identity"]),
-            "identity": module_spec("identity", "img", []),
-            "payments": module_spec("payments", "img", [])}}
+            "orders": module_spec("orders", ["identity"]),
+            "identity": module_spec("identity", []),
+            "payments": module_spec("payments", [])}}
         self.files = {}
         for name in self.config["modules"]:
             self.files.update(project_entries(name, starter_files(name)))
@@ -132,6 +131,10 @@ class ProjectViewTests(unittest.TestCase):
         workspace["dependencyReceipts.json"] = File(json.dumps([{**receipt, "destination": "elsewhere"}]).encode())
         with self.assertRaisesRegex(RunnerError, "destination"):
             load_receipts(workspace)
+
+class EarlierProjectTests(unittest.TestCase):
+    def test_a_config_that_still_names_an_image_is_accepted(self):
+        self.assertIn("a", parse_config(raw_config({"a": {**SPEC, "image": "python:3.14"}}))["modules"])
 
 
 if __name__ == "__main__":

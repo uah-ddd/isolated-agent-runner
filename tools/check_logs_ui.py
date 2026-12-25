@@ -64,7 +64,7 @@ def choose(page, job_id):
 
 
 def main():
-    report = {'checks': {}, 'pageErrors': [], 'fixtures': 'Real Python child processes replacing the Codex CLI; check-0.log, empty.log and live-fixture.log are UI fixtures. No model or Docker calls.'}
+    report = {'checks': {}, 'pageErrors': [], 'fixtures': 'Real Python child processes replacing the Codex CLI; check-0.log, empty.log and live-fixture.log are UI fixtures. No model or agent drive calls.'}
     with tempfile.TemporaryDirectory(prefix='runner-log-ui-') as temporary:
         project = Path(temporary)/'project'
         init_project(project, ['identity', 'orders'])

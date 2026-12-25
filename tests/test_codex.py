@@ -48,7 +48,7 @@ class ExecutorTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         folder = Path(tmp.name)
-        self.executor = CodexExecutor(Context("job1", "orders", "img", folder, folder / "agent.log"), prompt="prompt from UI")
+        self.executor = CodexExecutor(Context("job1", "orders", folder, folder / "agent.log"), prompt="prompt from UI")
         self.addCleanup(self.executor.cleanup)
         self.find = patch.object(codex, "find_codex", return_value=[sys.executable])
         self.find.start()
@@ -65,6 +65,13 @@ class ExecutorTests(unittest.TestCase):
         self.assertIn("turn.completed", self.executor.context.log.read_text())
         launch = json.loads((self.executor.context.folder / "codex-launch.json").read_text())
         self.assertEqual(launch["backend"], "codex-local")
+
+    def test_agent_can_read_the_inquiry_skill_but_it_is_not_collected(self):
+        self.run_script("import sys; from pathlib import Path; p=sys.stdin.buffer.read().decode('utf-8'); "
+                        "s=Path.cwd().parent/'.skills'/'inquiry'/'SKILL.md'; assert str(s) in p, p; "
+                        "assert b'name: inquiry' in s.read_bytes(); "
+                        "assert (s.parent/'references'/'examples.md').is_file(); " + COMPLETED)
+        self.assertEqual(self.executor.collect(), {"value.txt": File(b"old")})
 
     def test_only_the_module_is_collected_and_guides_must_be_unchanged(self):
         self.run_script("from pathlib import Path; Path('value.txt').write_bytes(b'new'); " + COMPLETED)
@@ -115,7 +122,7 @@ class ExecutorTests(unittest.TestCase):
 
 
 class ServiceTests(unittest.TestCase):
-    def test_codex_output_becomes_a_candidate_checked_in_docker(self):
+    def test_codex_output_becomes_a_candidate_checked_on_a_drive(self):
         project = Project()
         self.addCleanup(project.close)
         script = "from pathlib import Path; Path('created.txt').write_text('from codex'); " + COMPLETED

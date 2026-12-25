@@ -17,7 +17,7 @@ class RunTests(ServiceCase):
         before = self.project.repo.head()
         job = self.project.run(write("new.txt", "hello"))
         self.assertEqual(job["state"], "ready")
-        self.assertEqual(job["isolation"], "enforced")
+        self.assertEqual(job["isolation"], "account")
         self.assertEqual(self.project.repo.head(), before)
         self.assertFalse((self.project.root / "orders/new.txt").exists())
         ref = self.project.repo.git("rev-parse", f"refs/module-runner/jobs/{job['id']}").stdout.decode().strip()
@@ -114,12 +114,12 @@ class ReceiptTests(ServiceCase):
 
 
 class RequestTests(unittest.TestCase):
-    executors = {"docker": fake_executor()}
+    executors = {"volume": fake_executor()}
 
     def test_valid_request(self):
         request = RunRequest.parse({"module": "orders", "command": ["python", "-V"]}, self.executors)
         self.assertEqual((request.backend, request.command, request.timeout, request.publish),
-                         ("docker", ("python", "-V"), 120, False))
+                         ("volume", ("python", "-V"), 120, False))
 
     def test_invalid_requests(self):
         base = {"module": "orders", "command": ["x"]}

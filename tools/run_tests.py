@@ -23,8 +23,8 @@ class Output:
 
 
 if __name__ == "__main__":
-    if "--docker" in sys.argv:
-        os.environ["RUN_DOCKER_TESTS"] = "1"
+    if "--volumes" in sys.argv:
+        os.environ["RUN_VOLUME_TESTS"] = "1"
     suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
     OUTPUT.mkdir(exist_ok=True)
     with (OUTPUT / "test-results.txt").open("w", encoding="utf-8") as file:

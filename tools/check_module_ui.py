@@ -45,7 +45,6 @@ with sync_playwright() as playwright:
     page.locator('#new-module').click()
     page.locator('#create-module-name').fill(MODULE)
     page.locator('#create-module-description').fill('负责支付订单、支付状态查询和退款。')
-    page.locator('#create-module-image').fill('module-runner-python:3.14')
     for checkbox in page.locator('#create-module-readable input').all():
         checkbox.set_checked(checkbox.input_value() == 'identity')
     assert page.locator('#create-module-expose').is_checked()
@@ -81,7 +80,7 @@ with sync_playwright() as playwright:
     assert page.locator('#launch-module').input_value() == MODULE
     page.locator('#launch-executor').select_option('codex-local')
     assert page.locator('#launch-prompt').is_visible()
-    page.locator('#launch-executor').select_option('docker')
+    page.locator('#launch-executor').select_option('volume')
     page.locator('[data-preset="update"]').click()
     page.locator('#launch-submit').click()
     page.locator('#launch-dialog').wait_for(state='hidden')
@@ -137,7 +136,7 @@ with sync_playwright() as playwright:
     report = {'module':MODULE,'creationJob':operation['jobId'],'runJob':job['id'],
               'state':final['job']['state'],'publishedCommit':final['job']['publishedCommit'],
               'checks':['create in UI','guide synchronization','dependency selection','visibility expansion',
-                        'existing files preserved','Codex launch option','real Docker run','Git publish',
+                        'existing files preserved','Codex launch option','real agent drive run','Git publish',
                         'duplicate rejection','mobile layout','scroll to all module graph nodes',
                         'mobile creation submit reachable'], 'javascriptErrors':errors}
     (OUTPUT/'module-ui-browser-results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')

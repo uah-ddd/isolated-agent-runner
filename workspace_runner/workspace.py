@@ -26,12 +26,12 @@ def assemble(files: dict[str, File], config: dict, module: str, requests: list[s
     return workspace, receipts
 
 
-def write_manifest(path: Path, *, base: str, module: str, image_id: str,
+def write_manifest(path: Path, *, base: str, module: str, environment: str,
                    workspace: dict[str, File], guides: dict[str, File], receipts: list[dict]) -> None:
     """Evidence of exactly what the task was given, and with which access."""
     entries = {f"{module}/{name}": {"sha256": digest(f.content), "access": "rw"} for name, f in workspace.items()}
     entries.update({name: {"sha256": digest(f.content), "access": "ro"} for name, f in guides.items()})
-    dump_json(path, {"baseCommit": base, "module": module, "imageId": image_id, "files": entries,
+    dump_json(path, {"baseCommit": base, "module": module, "environment": environment, "files": entries,
                      "inputReceipts": receipts})
 
 

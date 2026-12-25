@@ -8,14 +8,14 @@ from pathlib import Path
 
 from .errors import RunnerError
 from .service import Service, doctor, init_project
-from .templates import DEFAULT_IMAGE
+from .volumes import overview
 
 
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="module-runner", description="Isolated module tasks with scoped Git publication")
     sub = p.add_subparsers(dest="action", required=True)
-    check = sub.add_parser("doctor", help="Check host Git, Docker and the task images")
-    check.add_argument("project", type=Path, nargs="?", help="Check this project's images instead of the default")
+    sub.add_parser("doctor", help="Check Git, the agent drives and Claude Code for agents")
+    sub.add_parser("workspaces", help="Show the agent drives and which are free")
     ui = sub.add_parser("ui", help="Open the local visual workspace dashboard")
     ui.add_argument("project", type=Path)
     ui.add_argument("--port", type=int, default=8765)
@@ -23,19 +23,20 @@ def parser() -> argparse.ArgumentParser:
     init = sub.add_parser("init", help="Create a new, managed project in an empty directory")
     init.add_argument("project", type=Path)
     init.add_argument("--modules", nargs="+", default=["identity", "orders"])
-    init.add_argument("--image", default=DEFAULT_IMAGE)
     create = sub.add_parser("create-module", help="Add a named module to an existing managed project")
     create.add_argument("project", type=Path)
     create.add_argument("module")
     create.add_argument("--description", default="")
-    create.add_argument("--image", default=DEFAULT_IMAGE)
     create.add_argument("--readable", nargs="*", default=[])
     create.add_argument("--private", action="store_true", help="Do not add visibility to existing modules")
     run = sub.add_parser("run", help="Execute a command in an isolated module sandbox")
     run.add_argument("project", type=Path)
     run.add_argument("module")
-    run.add_argument("--command-file", required=True, type=Path, help="JSON array of executable and arguments")
-    run.add_argument("--timeout", type=float, default=120)
+    task = run.add_mutually_exclusive_group(required=True)
+    task.add_argument("--command-file", type=Path, help="JSON array of executable and arguments, run on a free agent drive")
+    task.add_argument("--prompt", help="Task for Claude Code on a free agent drive")
+    run.add_argument("--model", default="", help="Model for --prompt")
+    run.add_argument("--timeout", type=float, help="Seconds (default: 120, or 900 with --prompt)")
     run.add_argument("--input", action="append", default=[], help="Copy an authorized provider:artifact into module inputs")
     run.add_argument("--publish", action="store_true", help="Validate and publish after execution")
     for action, text in (("publish", "Check and publish a ready candidate"),
@@ -56,17 +57,23 @@ def parser() -> argparse.ArgumentParser:
 
 def dispatch(args, executors=None):
     if args.action == "doctor":
-        return doctor(executors, args.project)
+        return doctor(executors)
     if args.action == "init":
-        return init_project(args.project, args.modules, args.image)
+        return init_project(args.project, args.modules)
+    if args.action == "workspaces":
+        return overview()
     service = Service(args.project, executors)
     if args.action == "run":
+        common = {"module": args.module, "inputs": args.input, "publish": args.publish}
+        if args.prompt is not None:
+            return service.run(service.request({**common, "backend": "claude-volume", "prompt": args.prompt,
+                                                "model": args.model, "timeout": args.timeout or 900}))
         # utf-8-sig: Windows editors often save JSON with a byte order mark.
         command = json.loads(args.command_file.read_text(encoding="utf-8-sig"))
-        return service.run(service.request({"module": args.module, "backend": "docker", "command": command,
-                                            "timeout": args.timeout, "inputs": args.input, "publish": args.publish}))
+        return service.run(service.request({**common, "backend": "volume", "command": command,
+                                            "timeout": args.timeout or 120}))
     if args.action == "create-module":
-        return service.create_module(args.module, description=args.description, image=args.image,
+        return service.create_module(args.module, description=args.description,
                                      readable_modules=args.readable, expose_to_all=not args.private)
     if args.action in {"publish", "recover", "cancel"}:
         return getattr(service, args.action)(args.job_id)

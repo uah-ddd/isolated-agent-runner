@@ -12,8 +12,8 @@ from workspace_runner.store import SCHEMA_VERSION, Store
 
 
 def make_job(**fields):
-    job = new_job(module="orders", base="b" * 40, branch="refs/heads/main", backend="docker",
-                  isolation="enforced", command=["true"], image="img", timeout=10)
+    job = new_job(module="orders", base="b" * 40, branch="refs/heads/main", backend="volume",
+                  isolation="account", command=["true"], timeout=10)
     job.update(fields)
     return job
 

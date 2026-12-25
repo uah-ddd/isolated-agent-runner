@@ -120,7 +120,7 @@ class Publisher:
                 job["resources"].append(resource)
                 self.store.put(job)
             log = folder / f"check-{index}.log"
-            checker = self.checker(Context(resource, job["module"], job["imageId"], folder, log))
+            checker = self.checker(Context(resource, job["module"], folder, log))
             try:
                 checker.preflight()
                 checker.prepare(plan.workspace, plan.guides)

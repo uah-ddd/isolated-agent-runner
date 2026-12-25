@@ -6,13 +6,12 @@ import json
 
 from .contracts import GUIDE
 from .files import File
-
-DEFAULT_IMAGE = "module-runner-python:3.14"  # built from docker/Dockerfile
+from .skills import inquiry_version
 
 
 def _front_matter(description: str) -> str:
     return (f"---\ndescription: {description}\nversion: 1.0.0\nupdated: {datetime.date.today().isoformat()}\n"
-            "inquiry_version: 1.0.0\nformat_version: 1\n---\n")
+            f"inquiry_version: {inquiry_version()}\nformat_version: 1\n---\n")
 
 
 def interface_guide(module: str, description: str = "") -> str:
@@ -52,8 +51,8 @@ def default_checks(module: str) -> list[list[str]]:
     return [["python", "-c", script]]
 
 
-def module_spec(module: str, image: str, readable_modules: list[str]) -> dict:
-    return {"image": image, "readableModules": list(readable_modules), "checks": default_checks(module)}
+def module_spec(module: str, readable_modules: list[str]) -> dict:
+    return {"readableModules": list(readable_modules), "checks": default_checks(module)}
 
 
 def starter_files(module: str, description: str = "") -> dict[str, File]:

@@ -60,7 +60,7 @@ with sync_playwright() as playwright:
     assert not errors, errors
     report = {'jobId':job['id'], 'backend':'codex-local', 'state':result['job']['state'],
               'response':result['response'], 'proofFile':proof['path'],
-              'checks':['UI prompt submission','real native Codex','file generation','response and logs','Docker validation','Git publication','mobile layout'], 'javascriptErrors':errors}
+              'checks':['UI prompt submission','real native Codex','file generation','response and logs','agent drive validation','Git publication','mobile layout'], 'javascriptErrors':errors}
     (OUTPUT / 'codex-ui-browser-results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='response'}, ensure_ascii=True, indent=2))
     browser.close()

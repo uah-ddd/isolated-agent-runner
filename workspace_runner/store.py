@@ -47,7 +47,7 @@ class Store:
             before = json.loads(row[0]) if row else {}
             if not row or any(before.get(key) != job.get(key) for key in EVENT_FIELDS):
                 event = {"timestamp": job["updatedAt"], "state": job.get("state", "unknown"),
-                         "module": job.get("module", ""), "backend": job.get("backend", "docker")}
+                         "module": job.get("module", ""), "backend": job.get("backend", "unknown")}
                 for key in EVENT_FIELDS[1:]:
                     if job.get(key):
                         event[key] = job[key]

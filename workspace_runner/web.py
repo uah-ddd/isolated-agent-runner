@@ -20,7 +20,6 @@ from .errors import RunnerError
 from .executors import codex
 from .logs import TaskLogs
 from .service import Service
-from .templates import DEFAULT_IMAGE
 
 ASSETS = Path(__file__).with_name("static")
 MAX_FILE_PREVIEW = 128_000
@@ -49,7 +48,7 @@ class Dashboard:
         for name, spec in config_of(files)["modules"].items():
             guide = files[public_guide(name)]
             contract = interface_contract(guide, name)
-            modules.append({"name": name, "image": spec["image"], "dependencies": spec.get("readableModules", []),
+            modules.append({"name": name, "dependencies": spec.get("readableModules", []),
                             "version": contract["version"], "artifacts": contract["artifacts"],
                             "files": [{"path": path, "size": len(f.content)}
                                       for path, f in sorted(module_files(files, name).items())],
@@ -104,7 +103,6 @@ class Dashboard:
             if not isinstance(module, str):
                 raise RunnerError("请填写模块名")
             options = {"description": payload.get("description", ""),
-                       "image": payload.get("image", DEFAULT_IMAGE),
                        "readable_modules": payload.get("readableModules", []),
                        "expose_to_all": payload.get("exposeToAll", True)}
             work = lambda: self.service.create_module(module, **options)

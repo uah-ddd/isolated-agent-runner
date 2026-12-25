@@ -18,7 +18,7 @@ from .jobs import TERMINAL, advance, fail, new_job
 from .locks import lock
 from .publication import Publisher
 from .store import Store
-from .templates import DEFAULT_IMAGE, module_spec, starter_files
+from .templates import module_spec, starter_files
 
 MAX_PROMPT = 32_000
 MAX_TIMEOUT = 3600
@@ -38,7 +38,7 @@ class RunRequest:
 
     @classmethod
     def parse(cls, payload: dict, executors: dict) -> "RunRequest":
-        backend = payload.get("backend", "docker")
+        backend = payload.get("backend", "volume")
         executor = executors.get(backend) if isinstance(backend, str) else None
         if executor is None:
             raise RunnerError("Unknown executor")
@@ -107,25 +107,24 @@ class Service:
             busy = [job for job in self.store.all() if job["module"] == request.module and job["state"] not in TERMINAL]
             if busy:
                 raise RunnerError(f"Module has an unfinished job: {busy[0]['id']}; publish or recover it first")
-            spec = config["modules"][request.module]
             extra = {"prompt": request.prompt, "model": request.model} if executor_class.takes_prompt else {}
             job = new_job(module=request.module, base=base, branch=branch, backend=request.backend,
-                          isolation=executor_class.isolation, command=list(request.command), image=spec["image"],
+                          isolation=executor_class.isolation, command=list(request.command),
                           timeout=request.timeout, **extra)
             if executor_class.tracks_resources:
                 job["resources"].append(job["id"])
             folder = self.repo.state / "jobs" / job["id"]
             folder.mkdir(parents=True)
             self.store.put(job)
-            executor = executor_class(Context(job["id"], request.module, spec["image"], folder, folder / "agent.log"),
+            executor = executor_class(Context(job["id"], request.module, folder, folder / "agent.log"),
                                       prompt=request.prompt, model=request.model)
             try:
-                job["imageId"] = executor.preflight()
+                job["environment"] = executor.preflight()
                 task_files, job["inputReceipts"] = task_view.assemble(files, config, request.module,
                                                                       list(request.inputs), base)
                 guides = visible_guides(files, config, request.module)
                 task_view.write_manifest(folder / "manifest.json", base=base, module=request.module,
-                                         image_id=job["imageId"], workspace=task_files, guides=guides,
+                                         environment=job["environment"], workspace=task_files, guides=guides,
                                          receipts=job["inputReceipts"])
                 self.store.put(job)
                 executor.prepare(task_files, guides)
@@ -216,7 +215,7 @@ class Service:
         receipt["providerCommit"] = base
         return {"receipt": receipt, "file": file.encoded()}
 
-    def create_module(self, module: str, *, description: str = "", image: str = DEFAULT_IMAGE,
+    def create_module(self, module: str, *, description: str = "",
                       readable_modules: list | None = None, expose_to_all: bool = True) -> dict:
         """Trusted project administration: add a module, its guide and its runner.json entry in one commit."""
         if not isinstance(module, str) or not NEW_MODULE_NAME.fullmatch(module):
@@ -240,7 +239,7 @@ class Service:
                 raise RunnerError("所选调用模块不存在")
             if any(os.path.lexists(self.repo.root / path) for path in (module, public_guide(module))):
                 raise RunnerError("模块目录或公开指南已存在，已保留原文件")
-            config["modules"][module] = module_spec(module, image, readable)
+            config["modules"][module] = module_spec(module, readable)
             if expose_to_all:
                 for name, spec in config["modules"].items():
                     if name != module:
@@ -251,7 +250,7 @@ class Service:
             check_compatible(module, template, template)
             updates = {**project_entries(module, template), CONFIG: File(raw)}
             job = new_job(module=module, base=base, branch=branch, backend="project-admin", isolation="trusted",
-                          command=["runner", "create-module"], image=image, action="create-module",
+                          command=["runner", "create-module"], action="create-module",
                           description=description)
             folder = self.repo.state / "jobs" / job["id"]
             folder.mkdir(parents=True)
@@ -276,18 +275,13 @@ class Service:
                 raise
 
 
-def doctor(executors: dict | None = None, project: Path | None = None) -> dict:
-    """Host prerequisites: Git, the engine that runs publication checks, and the images the project names
-    (the default image when no project is given)."""
+def doctor(executors: dict | None = None) -> dict:
+    """Host prerequisites: Git, the agent drives and Claude Code for agents."""
     checker = {**DEFAULT, **(executors or {})}[CHECKS]
-    images = [DEFAULT_IMAGE]
-    if project is not None:
-        repo = Repository(project)
-        images = sorted({spec["image"] for spec in config_of(repo.files(repo.head()))["modules"].values()})
-    return {"git": proc.run(["git", "--version"]).stdout.decode().strip(), **checker.doctor(images)}
+    return {"git": proc.run(["git", "--version"]).stdout.decode().strip(), **checker.doctor()}
 
 
-def init_project(root: Path, modules: list[str], image: str = DEFAULT_IMAGE) -> dict:
+def init_project(root: Path, modules: list[str]) -> dict:
     """Create a managed project in an empty directory. Every module may read every other one."""
     root = Path(root).resolve()
     if root.exists() and any(root.iterdir()):
@@ -295,7 +289,7 @@ def init_project(root: Path, modules: list[str], image: str = DEFAULT_IMAGE) -> 
     if not modules or len(set(modules)) != len(modules):
         raise RunnerError("Module names must be nonempty and unique")
     config = {"formatVersion": 1, "modules": {
-        name: module_spec(name, image, [other for other in modules if other != name]) for name in modules}}
+        name: module_spec(name, [other for other in modules if other != name]) for name in modules}}
     raw = (json.dumps(config, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     parse_config(raw)
     tree = {CONFIG: File(raw)}

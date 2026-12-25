@@ -22,7 +22,7 @@ with sync_playwright() as playwright:
     previous = {job['id'] for job in before['jobs']}
 
     page.locator('#new-task').click()
-    page.locator('#launch-executor').select_option('docker')
+    page.locator('#launch-executor').select_option('volume')
     page.locator('#launch-module').select_option('orders')
     page.locator('#launch-submit').click()
     page.locator('#launch-dialog').wait_for(state='hidden')
@@ -63,7 +63,7 @@ with sync_playwright() as playwright:
     page.screenshot(path=str(OUTPUT / 'ui-preview-mobile.png'), full_page=True)
     assert not errors, errors
     result = {'browser':'Microsoft Edge', 'launchedJob':job['id'], 'finalState':final['job']['state'],
-              'checks':['overview', 'launch via UI', 'real Docker run', 'logs', 'publish via UI', 'module files', 'public guide', 'mobile viewport'], 'javascriptErrors':errors}
+              'checks':['overview', 'launch via UI', 'real agent drive run', 'logs', 'publish via UI', 'module files', 'public guide', 'mobile viewport'], 'javascriptErrors':errors}
     (OUTPUT / 'ui-browser-results.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     print(json.dumps(result, indent=2))
     browser.close()

@@ -31,7 +31,7 @@ def run_logged(args: list[str], log: Path, *, timeout: float, label: str, cwd=No
     """Run a long task with stdout+stderr written straight to a host file; return its exit code.
 
     Writing to a file (not a pipe) keeps every byte even if the task floods its output.
-    On timeout or interruption, before_stop() runs first (e.g. `docker kill`), then the
+    On timeout or interruption, before_stop() runs first (if given), then the
     process gets `grace` seconds to exit on its own before its tree is killed.
     """
     log.parent.mkdir(parents=True, exist_ok=True)

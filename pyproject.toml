@@ -16,4 +16,4 @@ module-runner = "workspace_runner.cli:main"
 include = ["workspace_runner*"]
 
 [tool.setuptools.package-data]
-workspace_runner = ["static/*"]
+workspace_runner = ["launch_agent.ps1", "static/*", "skills/inquiry/*.md", "skills/inquiry/references/*.md"]
