@@ -1,0 +1,5 @@
+[
+  "python",
+  "-c",
+  "import json; from pathlib import Path; source=json.loads(Path('inputs/identity/catalog').read_text()); assert source['module']=='identity'; p=Path('catalog.json'); value=json.loads(p.read_text()); value['items'].append({'identityCount':len(source['items'])}); p.write_text(json.dumps(value, indent=2)); d=Path('dependencies.inquiry.md'); d.write_text(d.read_text().replace('no external artifacts are required by the initial module.', 'identity:catalog supplies the identity catalog used to calculate identityCount.')); print('Consumed the public identity catalog without reading identity private files')"
+]

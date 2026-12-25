@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "module-agent-runner"
+version = "0.1.0"
+description = "Isolated module workspaces with controlled Git publication"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+module-runner = "workspace_runner.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["workspace_runner*"]
+
+[tool.setuptools.package-data]
+workspace_runner = ["static/*"]

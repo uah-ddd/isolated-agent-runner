@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>Module Runner · 工作区控制台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Module Runner 首页"><span class="brand-symbol">m<span>·</span></span><span>module<span class="brand-light">runner</span><small>AGENT WORKSPACE</small></span></a>
+    <div class="project-switch"><span class="project-avatar">M</span><div><strong id="sidebar-project">正在连接…</strong><small>本地项目</small></div><span class="chevrons">⌃<br>⌄</span></div>
+    <div class="nav-caption">工作台</div>
+    <nav aria-label="主导航">
+      <button class="nav-item active" data-view="overview"><span data-icon="grid"></span>项目总览</button>
+      <button class="nav-item" data-view="modules"><span data-icon="box"></span>模块工作区<span class="nav-count" id="module-count">—</span></button>
+      <button class="nav-item" data-view="tasks"><span data-icon="activity"></span>运行任务<span class="nav-count" id="running-count">0</span></button>
+      <button class="nav-item" data-view="logs" title="运行日志" aria-label="运行日志"><span data-icon="terminal"></span>运行日志</button>
+      <button class="nav-item" data-view="interfaces"><span data-icon="file"></span>公开接口</button>
+    </nav>
+    <div class="sidebar-info"><div class="engine-symbol" data-icon="layers"></div><strong>独立工作，共同构建。</strong><p>每个模块拥有自己的工作区，<br>通过公开接口连接彼此。</p><span class="engine-tag"><i></i> Docker / 本机 Codex</span></div>
+    <div class="sidebar-footer"><span class="connection-dot" id="connection-dot"></span><div><strong id="connection-label">连接本地运行器</strong><small>127.0.0.1 · 本地控制台</small></div><span class="version">0.1</span></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar"><div class="breadcrumb"><span data-icon="folder"></span><span id="top-project">项目</span><span class="slash">/</span><strong id="breadcrumb-page">总览</strong></div><div class="topbar-right"><span class="local-pill"><i></i> LOCAL</span><button class="icon-button" id="refresh-button" title="刷新" aria-label="刷新"><span data-icon="refresh"></span></button><div class="avatar">JO</div></div></header>
+    <main>
+      <div class="page-heading"><div><div class="eyebrow" id="page-eyebrow">WORKSPACE OVERVIEW</div><h1 id="page-title">项目总览</h1><p id="page-description">从独立的工作区，到协作的项目。掌握每一次运行。</p></div><div class="heading-actions"><button class="button secondary" id="new-module"><span data-icon="box"></span>新建模块</button><button class="button primary" id="new-task"><span data-icon="plus"></span>启动 Agent</button></div></div>
+      <div id="error-banner" class="error-banner" hidden></div>
+      <div id="loading" class="loading-state"><span class="spinner"></span>正在读取项目与任务…</div>
+      <div id="view-content" hidden></div>
+      <footer class="main-footer"><span>Module Runner <span class="footer-dot">·</span> 每个模块，一个独立的创作空间</span><span id="last-refresh">等待同步</span></footer>
+    </main>
+  </div>
+
+  <dialog id="create-module-dialog" class="launch-dialog create-module-dialog" aria-labelledby="create-module-title">
+    <form id="create-module-form">
+      <div class="dialog-heading"><div><span class="eyebrow">NEW MODULE WORKSPACE</span><h2 id="create-module-title">新建 Agent 模块</h2><p>建立独立工作区，之后即可启动 Docker 或本机 Codex。</p></div><button type="button" class="icon-button close-create-module" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <div class="form-body">
+        <label class="field-label" for="create-module-name">模块名称</label><input id="create-module-name" required maxlength="64" pattern="[a-z][a-zA-Z0-9]*" placeholder="payment" autocomplete="off" spellcheck="false" aria-describedby="create-module-name-help">
+        <p class="help" id="create-module-name-help">以小写字母开头，仅使用字母和数字，例如 payment 或 userProfile。名称作为模块的固定地址。</p>
+        <div class="module-path-preview"><span><span data-icon="folder"></span><code id="create-module-path">/payment/</code></span><span><span data-icon="file"></span><code id="create-module-guide">payment.inquiry.md</code></span></div>
+        <label class="field-label" for="create-module-description">模块职责 <span class="field-hint">可选</span></label><textarea id="create-module-description" rows="3" maxlength="500" placeholder="例如：负责支付订单、支付状态查询和退款。"></textarea>
+        <label class="field-label" for="create-module-image">Docker 镜像</label><input id="create-module-image" required maxlength="256" value="module-runner-python:3.14" placeholder="module-runner-python:3.14" spellcheck="false"><p class="help">Docker 任务使用此镜像；本机 Codex 沿用本机配置。</p>
+        <fieldset class="module-access-fieldset"><legend class="field-label">此模块可以调用</legend><p class="help">所选模块的公开指南可进入新模块的运行环境。</p><div id="create-module-readable" class="module-access-grid"></div></fieldset>
+        <label class="checkbox-row"><input type="checkbox" id="create-module-expose" checked><span><strong>允许现有模块调用此模块</strong><small>将新模块的公开指南加入现有模块的可读范围。</small></span></label>
+        <p class="help creation-help">自动建立内部调用指南、依赖记录、catalog.json，以及项目根目录的公开指南。</p>
+        <div id="create-module-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer"><span><span class="tiny-dot"></span>工作区与公开指南一起建立</span><button type="button" class="button secondary close-create-module">取消</button><button type="submit" class="button primary" id="create-module-submit"><span data-icon="plus"></span>建立模块</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="launch-dialog" class="launch-dialog">
+    <form id="launch-form">
+      <div class="dialog-heading"><div><span class="eyebrow">NEW AGENT RUN</span><h2>启动一个 Agent</h2><p>选择工作区和执行器，提交本次任务。</p></div><button type="button" class="icon-button close-dialog" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <div class="form-body">
+        <label class="field-label" for="launch-module">工作区模块</label><select id="launch-module" required></select>
+        <label class="field-label" for="launch-executor">执行器</label><select id="launch-executor"><option value="codex-local">本机 Codex</option><option value="docker">Docker 命令执行器</option></select>
+        <p class="executor-status help" id="executor-status"></p>
+        <div id="codex-fields" hidden><label class="field-label" for="launch-prompt">任务描述</label><textarea id="launch-prompt" rows="5" placeholder="例如：检查模块接口，补充缺失的实现，并更新调用指南。" maxlength="32000"></textarea><label class="field-label" for="launch-model">模型 <span class="field-hint">可选</span></label><input id="launch-model" maxlength="100" placeholder="留空使用本机 Codex 配置"><p class="help">本机模式使用 Codex 写入沙箱；文件读取隔离弱于 Docker。模型连接沿用本机配置。</p></div>
+        <div id="docker-fields">
+        <div class="field-label">执行任务 <span class="field-hint">命令执行器</span></div>
+        <div class="preset-grid" id="launch-presets"><button type="button" class="preset selected" data-preset="inspect"><span data-icon="search"></span><strong>检查工作区</strong><small>查看可见文件与运行环境</small></button><button type="button" class="preset" data-preset="update"><span data-icon="edit"></span><strong>更新示例产物</strong><small>向 catalog 添加一条记录</small></button><button type="button" class="preset" data-preset="custom"><span data-icon="terminal"></span><strong>自定义启动</strong><small>运行镜像中的 Agent 命令</small></button></div>
+        <div class="command-label"><label class="field-label" for="launch-command">启动命令</label><span>JSON 参数数组</span></div><textarea id="launch-command" rows="5" required spellcheck="false" aria-describedby="command-help"></textarea>
+        <p class="help" id="command-help">命令在所选模块根目录执行。自定义 Agent 需已安装在配置镜像中；当前沙箱无外网。</p>
+        </div>
+        <div class="form-columns"><div><label class="field-label" for="launch-timeout">超时时间 <span class="field-hint">秒</span></label><input id="launch-timeout" type="number" min="1" max="3600" value="120" required></div><div><label class="field-label" for="launch-input">公开产物输入 <span class="field-hint">可选</span></label><input id="launch-input" placeholder="identity:catalog" autocomplete="off"><p class="help">多个输入用逗号分隔</p></div></div>
+        <label class="checkbox-row"><input type="checkbox" id="launch-publish"><span><strong>检查通过后自动发布</strong><small>关闭时保留候选结果，可在任务详情中手动发布。</small></span></label>
+        <div id="launch-error" class="form-error" role="alert" hidden></div>
+      </div>
+      <div class="dialog-footer"><span id="executor-boundary"><span class="tiny-dot"></span>模块副本 · Codex 原生执行</span><button type="button" class="button secondary close-dialog">取消</button><button type="submit" class="button primary" id="launch-submit"><span data-icon="play"></span>启动运行</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="detail-dialog"><div class="detail-header"><div><span class="eyebrow" id="detail-eyebrow">TASK DETAIL</span><h2 id="detail-title">任务详情</h2></div><button class="icon-button" id="close-detail" aria-label="关闭详情"><span data-icon="x"></span></button></div><div id="detail-content"></div></dialog>
+  <div id="toast-region" aria-live="polite"></div>
+</body>
+</html>
